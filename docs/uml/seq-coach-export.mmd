@@ -1,0 +1,39 @@
+sequenceDiagram
+  autonumber
+  actor C as TripCoach
+  participant P as PWA
+  participant A as Flask API
+  participant S as TripService
+  participant R as TripRepository
+  participant RP as Report adapter (Pandas, ReportLab)
+  participant F as FXConverter
+  participant FB as FallbackRateProvider
+
+  C->>P: open dashboard
+  P->>A: GET /api/coach/trips?sort=-used&health=warning
+  A->>S: coach_dashboard(coach, sort, health)
+  S->>R: for_coach(coach_id)
+  R-->>S: trips
+  S-->>A: rows (spent, used %, health)
+  A-->>P: 200 JSON
+  C->>P: Export PDF in GBP
+  P->>A: GET /api/coach/trips/{id}/report?format=pdf&currency=GBP
+  A->>A: verify JWT, require role = coach
+  A->>S: coach_trip(coach, trip_id)
+  S->>R: get(trip_id)
+  alt not this trip's coach
+    S-->>A: Forbidden
+    A-->>P: 403
+  else authorised
+    R-->>S: Trip
+    S-->>A: Trip
+    A->>RP: to_pdf(trip, users, fx, GBP)
+    RP->>F: rate(AUD, GBP)
+    F->>FB: get_rate(AUD, GBP)
+    FB-->>F: rate (live or cached)
+    RP->>RP: build expense and per-traveller DataFrames
+    RP->>RP: render tables with ReportLab
+    RP-->>A: PDF bytes
+    A-->>P: 200 application/pdf (attachment)
+    P-->>C: Tokyo2025-GBP.pdf
+  end

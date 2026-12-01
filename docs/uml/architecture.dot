@@ -1,0 +1,46 @@
+// Ports-and-adapters view of WanderSync. Render: dot -Tpng architecture.dot -o architecture.png
+digraph Hexagonal {
+  rankdir=LR; compound=true; nodesep=0.3; ranksep=0.7;
+  node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#ffffff", color="#333333"];
+  edge [fontname="Helvetica", fontsize=9, color="#333333"];
+
+  subgraph cluster_clients { label="Clients"; style=dashed; color="#888888"; fontname="Helvetica-Bold";
+    pwa  [label="React-Vite PWA\n(offline queue, service worker)"];
+    qt   [label="PyQt6 desktop client"];
+    cli  [label="CLI: flask fx-seed"];
+  }
+  subgraph cluster_driving { label="Driving adapters"; style="rounded,filled"; fillcolor="#e8f0f2"; color="#5a6b7a"; fontname="Helvetica-Bold";
+    rest [label="Flask REST API\nJWT auth, validation,\nsecurity headers"];
+  }
+  subgraph cluster_core { label="Application core"; style="rounded,filled"; fillcolor="#fff6dc"; color="#a76a00"; fontname="Helvetica-Bold";
+    app [label="Application services\nAuthService, TripService,\nNotificationService"];
+    subgraph cluster_kernel { label="Domain kernel (pure Python)"; style="rounded,filled"; fillcolor="#ffe9a8"; color="#a76a00";
+      dom [label="Entities: User, Trip, ItineraryItem,\nExpense, Split, CurrencyRate,\nBadge, Notification"];
+      svc [label="Domain services:\nExpenseSplitter, FXConverter,\nBadgeService"];
+    }
+    subgraph cluster_ports { label="Ports (Python Protocols)"; style="rounded"; color="#a76a00";
+      prepo [label="Repositories", shape=cds, fillcolor="#ffffff"];
+      pfx   [label="RateProvider", shape=cds, fillcolor="#ffffff"];
+      pnot  [label="NotificationSender", shape=cds, fillcolor="#ffffff"];
+    }
+  }
+  subgraph cluster_driven { label="Driven adapters"; style="rounded,filled"; fillcolor="#e8f0f2"; color="#5a6b7a"; fontname="Helvetica-Bold";
+    sql  [label="SQLAlchemy 2 repositories"];
+    fxa  [label="FallbackRateProvider →\nExchangeRateApiProvider\n(requests-cache)"];
+    stat [label="StaticRateProvider\n(tests, offline demo)"];
+    smtp [label="SmtpEmailSender"];
+    fcm  [label="FcmPushSender"];
+    rep  [label="Report export\n(Pandas CSV, ReportLab PDF)"];
+  }
+  pg  [label="PostgreSQL 15", shape=cylinder, fillcolor="#f4f6f8"];
+  era [label="ExchangeRate-API v6", fillcolor="#f4f6f8"];
+  mail[label="SMTP server / FCM", fillcolor="#f4f6f8"];
+
+  pwa -> rest [label="HTTPS JSON"]; qt -> rest [label="HTTPS JSON"]; cli -> sql [style=dashed];
+  rest -> app; rest -> rep;
+  app -> dom; app -> svc; app -> prepo; svc -> pfx; app -> pnot;
+  prepo -> sql [arrowhead=onormal, style=dashed, label="implements", dir=back];
+  pfx -> fxa [arrowhead=onormal, style=dashed, dir=back]; pfx -> stat [arrowhead=onormal, style=dashed, dir=back];
+  pnot -> smtp [arrowhead=onormal, style=dashed, dir=back]; pnot -> fcm [arrowhead=onormal, style=dashed, dir=back];
+  sql -> pg; fxa -> era; fxa -> sql [label="rate cache", style=dotted]; smtp -> mail; fcm -> mail;
+}

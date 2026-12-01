@@ -1,0 +1,92 @@
+classDiagram
+  direction LR
+  class User {
+    +id: str
+    +email: str
+    +display_name: str
+    +password_hash: str
+    +role: Role
+  }
+  class Trip {
+    +id: str
+    +name: str
+    +base_currency: str
+    +start_date: date
+    +end_date: date
+    +budget: Decimal
+    +invite_code: str
+    +add_member(user_id)
+    +balance() dict~str, Decimal~
+    +settlements() list
+    +total_spent() Decimal
+    +budget_health() str
+    +day_items(day) list
+  }
+  class ItineraryItem {
+    +id: str
+    +day: int
+    +position: int
+    +title: str
+    +category: ItemCategory
+    +start_time: str
+  }
+  class Expense {
+    +id: str
+    +description: str
+    +amount: Decimal
+    +currency: str
+    +amount_base: Decimal
+    +fx_rate: Decimal
+    +split_type: SplitType
+    +is_personal: bool
+    +client_ref: str
+  }
+  class Split {
+    +amount: Decimal
+    +amount_base: Decimal
+    +weight: Decimal
+  }
+  class CurrencyRate {
+    +base: str
+    +quote: str
+    +rate: Decimal
+    +fetched_at: datetime
+  }
+  class Badge {
+    +code: str
+    +awarded_at: datetime
+  }
+  class Notification {
+    +channel: str
+    +subject: str
+    +body: str
+    +sent: bool
+  }
+  class ExpenseSplitter {
+    +calc_equal_share(amount, users, ccy)
+    +calc_percent(amount, pcts, ccy)
+    +calc_shares(amount, shares, ccy)
+    +calc_exact(amount, amounts, ccy)
+  }
+  class FXConverter {
+    +apply_rate(amount, rate, ccy)$ Decimal
+    +convert(amount, from, to)
+  }
+  class RateProvider {
+    <<interface>>
+    +get_rate(base, quote) Decimal
+  }
+  User "1" <-- "*" Trip : owner
+  User "0..1" <-- "*" Trip : coach
+  Trip "*" --> "*" User : members
+  Trip "1" *-- "*" ItineraryItem
+  Trip "1" *-- "*" Expense
+  Expense "1" *-- "1..*" Split
+  Expense "*" --> "1" User : payer
+  Split "*" --> "1" User : owes
+  Badge "*" --> "1" User
+  Badge "*" --> "1" Trip
+  Notification "*" --> "1" User
+  FXConverter ..> RateProvider : uses
+  RateProvider ..> CurrencyRate : caches
+  ExpenseSplitter ..> Split : creates

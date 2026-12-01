@@ -1,0 +1,54 @@
+// Render: dot -Tpng use-case.dot -o use-case.png   (actor.png must sit alongside)
+digraph UseCases {
+  rankdir=LR; newrank=true; nodesep=0.22; ranksep=1.1; splines=true;
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, arrowhead=none];
+
+  traveller [label="Traveller", shape=none, image="actor.png", labelloc=b, height=1.3];
+  coach     [label="TripCoach", shape=none, image="actor.png", labelloc=b, height=1.3];
+
+  subgraph cluster_ws {
+    label="WanderSync"; labeljust=l; fontname="Helvetica-Bold"; fontsize=13; style=rounded; color="#555555";
+    node [shape=ellipse, style=filled, fillcolor="#f4f6f8", color="#333333", width=2.2];
+    uc_auth   [label="Register / log in"];
+    uc_create [label="Create trip"];
+    uc_join   [label="Join trip via link"];
+    uc_invite [label="Invite mates\n(link / email)"];
+    uc_items  [label="Add / edit / delete\nitinerary item"];
+    uc_reord  [label="Reorder day\n(drag and drop)"];
+    uc_exp    [label="Record expense"];
+    uc_split  [label="Split expense\n(equal, %, shares)"];
+    uc_fx     [label="Convert currency"];
+    uc_off    [label="Queue expense offline,\nsync on reconnect"];
+    uc_bal    [label="View live balances"];
+    uc_notif  [label="Notify trip members\n(push / email)"];
+    uc_gdpr   [label="Export / erase\nmy data"];
+    uc_dash   [label="Monitor budget health\n(filter / sort)"];
+    uc_report [label="Export budget report\n(CSV / PDF)"];
+    uc_badge  [label="Award badges"];
+    // column 2: included/extending use cases
+    {rank=same; uc_split; uc_fx; uc_off; uc_badge; uc_notif}
+  }
+
+  fx    [label="«system»\nExternal FX-Service", shape=box, style="rounded", color="#333333"];
+  clock [label="«system»\nSystem Clock", shape=box, style="rounded", color="#333333"];
+
+  {rank=min; traveller; coach}
+  {rank=max; fx; clock}
+  traveller -> coach [style=invis];
+
+  traveller -> {uc_create uc_invite uc_items uc_reord uc_exp uc_bal uc_gdpr uc_join uc_auth};
+  coach -> {uc_auth uc_dash uc_report};
+  coach -> uc_join [constraint=false];
+
+  edge [style=dashed, arrowhead=open, fontcolor="#333333"];
+  uc_exp -> uc_split [label="«include»"];
+  uc_exp -> uc_fx [label="«include»"];
+  uc_report -> uc_fx [label="«include»"];
+  uc_off -> uc_exp [label="«extend»", constraint=false];
+  uc_exp -> uc_notif [label="«include»"];
+
+  edge [style=solid, arrowhead=none, label=""];
+  uc_fx -> fx;
+  uc_badge -> clock;
+}

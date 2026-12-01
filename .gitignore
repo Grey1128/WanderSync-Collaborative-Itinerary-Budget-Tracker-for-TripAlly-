@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.db
+.coverage
+coverage.xml
+.pytest_cache/
+.mypy_cache/
+node_modules/
+dist/

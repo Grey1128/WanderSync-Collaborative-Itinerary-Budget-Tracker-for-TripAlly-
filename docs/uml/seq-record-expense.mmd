@@ -1,0 +1,55 @@
+sequenceDiagram
+  autonumber
+  actor T as Traveller
+  participant P as PWA
+  participant Q as OfflineQueue
+  participant A as Flask API
+  participant S as TripService
+  participant R as TripRepository
+  participant F as FXConverter
+  participant FB as FallbackRateProvider
+  participant RR as RateRepository
+  participant X as ExchangeRate-API
+  participant ES as ExpenseSplitter
+  participant N as NotificationService
+
+  T->>P: Sushi dinner, 12000 JPY, exact split
+  P->>Q: add(expense)
+  Q->>Q: assign client_ref, persist locally
+  alt device offline
+    Q-->>P: queued
+    P-->>T: "Saved on this device"
+    Note over P,Q: flush() replays the queue on reconnect
+  end
+  Q->>A: POST /api/expenses {client_ref, ...}
+  A->>A: verify JWT
+  A->>S: record_expense(user, trip_id, ...)
+  S->>R: get(trip_id)
+  R-->>S: Trip
+  alt client_ref already recorded
+    S-->>A: existing Expense (created = false)
+    A-->>Q: 200 OK
+  else new expense
+    S->>F: rate(JPY, AUD)
+    F->>FB: get_rate(JPY, AUD)
+    FB->>X: GET /v6/{key}/latest/JPY
+    alt service available
+      X-->>FB: conversion_rates
+      FB->>RR: upsert(rate)
+    else timeout or error
+      FB->>RR: get(JPY, AUD)
+      RR-->>FB: last stored rate
+    end
+    FB-->>F: rate
+    S->>ES: split(EXACT, 12000, weights, JPY)
+    ES-->>S: shares per traveller
+    S->>F: apply_rate(12000, rate, AUD)
+    S->>R: save(trip)
+    S->>N: notify(other members, push)
+    S-->>A: Expense (created = true)
+    A-->>Q: 201 Created + fx_source
+  end
+  Q->>Q: remove from queue
+  P->>A: GET /api/trips/{id}/balance
+  A-->>P: balances, settlements
+  P-->>T: live balances
