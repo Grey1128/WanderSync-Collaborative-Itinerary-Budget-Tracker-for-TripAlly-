@@ -78,13 +78,19 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Lower-case image owner
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"    
       - uses: docker/build-push-action@v6
         with:
           context: backend
           push: true
-          tags: ghcr.io/${{ github.repository }}/api:latest,ghcr.io/${{ github.repository }}/api:${{ github.sha }}
+          tags: |
+            ghcr.io/${{ env.OWNER }}/wandersync-api:latest
+            ghcr.io/${{ env.OWNER }}/wandersync-api:${{ github.sha }}
       - uses: docker/build-push-action@v6
         with:
           context: frontend
           push: true
-          tags: ghcr.io/${{ github.repository }}/web:latest,ghcr.io/${{ github.repository }}/web:${{ github.sha }}
+          tags: |
+            ghcr.io/${{ env.OWNER }}/wandersync-api:latest
+            ghcr.io/${{ env.OWNER }}/wandersync-api:${{ github.sha }}
