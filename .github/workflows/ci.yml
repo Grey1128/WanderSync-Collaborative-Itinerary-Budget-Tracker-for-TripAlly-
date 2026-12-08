@@ -39,11 +39,10 @@ jobs:
           TEST_DATABASE_URL: postgresql+psycopg://ws:ws@localhost:5432/wandersync_test
         run: pytest tests/integration tests/acceptance -q
       - name: Coverage badge
-        if: github.ref == 'refs/heads/main'
-        uses: tj-actions/coverage-badge-py@v2
-        with:
-          output: coverage.svg
-          working-directory: backend
+        working-directory: backend
+        run: |
+          pip install "setuptools<82" coverage-badge
+          coverage-badge -o coverage.svg -f
       - uses: actions/upload-artifact@v4
         with:
           name: coverage
